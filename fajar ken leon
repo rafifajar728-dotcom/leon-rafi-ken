@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Simulasi Hukum Faraday — Flux & EMF (Publik)</title>
+<meta name="description" content="Simulasi interaktif Hukum Faraday: variabel n, A, θ, B, grafik flux & EMF, ekspor data. Responsive untuk desktop & mobile." />
+<style>
+  :root{
+    --bg:#071021; --card:#0b1220; --accent:#24c6a6; --muted:#9aa7b2;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui, -apple-system, "Segoe UI", Roboto; background:linear-gradient(180deg,#071021,#071826);color:#e6f0f2}
+  .app{display:flex;gap:14px;padding:14px;min-height:100vh;box-sizing:border-box;align-items:flex-start}
+  .left{width:360px;max-width:40%;background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .title h1{font-size:18px;margin:0} .subtitle{font-size:12px;color:var(--muted)}
+  .control{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  label{font-size:13px;color:var(--muted)}
+  input[type=range]{width:100%}
+  .small{font-size:12px;color:var(--muted)}
+  .params{display:grid;grid-template-columns:1fr;gap:8px}
+  .osc-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .osc-controls{display:flex;gap:6px;align-items:center}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;border-radius:8px;color:var(--muted);cursor:pointer}
+  .btn.primary{background:var(--accent);color:#042925;border:none}
+  .visual-card{background:rgba(255,255,255,0.02);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .visual{width:480px;height:320px;min-width:260px;border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,0.5)}
+  .coil-layer{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  svg.coil-svg{width:100%;height:100%;overflow:visible}
+  .mag-ind{position:absolute;left:12px;top:12px;background:rgba(0,0,0,0.25);padding:8px;border-radius:8px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+  .info-panel{display:flex;flex-direction:column;gap:8px;min-width:220px}
+  .stat{background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;font-size:13px;color:var(--muted)}
+  canvas{background:linear-gradient(180deg, rgba(2,6,23,0.4), rgba(2,6,23,0.2));border-radius:8px;padding:8px}
+  @media (max-width:880px){.app{flex-direction:column;padding:10px}.left{width:100%}.visual{width:100%;height:260px}}
+  .footer-note{font-size:12px;color:var(--muted);margin-top:6px}
+  select, input[type=number], input[type=text] { background: rgba(255,255,255,0.02); border: none; padding:6px 8px; color: #e6f0f2; border-radius:8px }
+  .top-controls{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="left">
+    <div class="title">
+      <div>
+        <h1>Simulasi Hukum Faraday</h1>
+        <div class="subtitle">Flux & EMF — interaktif & siap dipublikasi</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="control">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong>Parameter & Kontrol</strong><div class="small">Gunakan osilasi untuk variasi waktu</div></div>
+        <div class="top-controls">
+          <button id="downloadCSV" class="btn">Download CSV</button>
+          <button id="snapshotBtn" class="btn">Download PNG</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <label for="unitMode">Units:</label>
+        <select id="unitMode">
+          <option value="scaled">Scaled (mT·cm², mV-ish)</option>
+          <option value="SI">SI (Wb, V)</option>
+        </select>
+
+        <label for="shapeSel" style="margin-left:6px">Loop:</label>
+        <select id="shapeSel"><option value="circle">Lingkaran</option><option value="square">Kotak</option></select>
+
+        <label style="margin-left:6px"><input type="checkbox" id="showNormal" checked /> Tampilkan normal</label>
+      </div>
+
+      <div class="params">
+        <!-- n -->
+        <div>
+          <label>Jumlah lilitan, n: <span id="nVal">10</span></label>
+          <input id="nRange" type="range" min="1" max="500" value="10" />
+          <div class="osc-row">
+            <div class="small">Oscillate</div>
+            <div class="osc-controls">
+              <input type="checkbox" id="nOsc" />
+              <input id="nAmp" type="number" step="1" value="0" style="width:76px" />
+              <input id="nFreq" type="number" step="0.1" value="0.5" style="width:76px" />
+            </div>
+          </div>
+        </div>
+
+        <!-- A -->
+        <div>
+          <label>Luas loop A: <span id="aVal">50.0</span> cm²</label>
+          <input id="aRange" type="range" min="1" max="2000" value="50" />
+          <div class="osc-row">
+            <div class="small">Oscillate</div>
+            <div class="osc-controls">
+              <input type="checkbox" id="aOsc" />
+              <input id="aAmp" type="number" step="1" value="0" style="width:76px" />
+              <input id="aFreq" type="number" step="0.1" value="0.5" style="width:76px" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Theta -->
+        <div>
+          <label>Sudut θ: <span id="thetaVal">0</span>°</label>
+          <input id="thetaRange" type="range" min="0" max="360" value="0" />
+          <div class="osc-row">
+            <div class="small">Oscillate</div>
+            <div class="osc-controls">
+              <input type="checkbox" id="thetaOsc" />
+              <input id="thetaAmp" type="number" step="1" value="30" style="width:76px" />
+              <input id="thetaFreq" type="number" step="0.1" value="0.5" style="width:76px" />
+            </div>
+          </div>
+          <div class="small">θ adalah sudut antara B dan normal loop (0–360°).</div>
+        </div>
+
+        <!-- B -->
+        <div>
+          <label>Medan magnet B: <span id="bVal">10.0</span> mT</label>
+          <input id="bRange" type="range" min="-200" max="200" value="10" />
+          <div class="osc-row">
+            <div class="small">Oscillate</div>
+            <div class="osc-controls">
+              <input type="checkbox" id="bOsc" />
+              <input id="bAmp" type="number" step="0.1" value="0" style="width:76px" />
+              <input id="bFreq" type="number" step="0.1" value="1" style="width:76px" />
+            </div>
+          </div>
+          <div class="small">Tanda + / - menentukan arah (• keluar, × masuk).</div>
+        </div>
+
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="autoRotateBtn" class="btn">Auto Rotate: Off</button>
+        <button id="pauseBtn" class="btn">Pause</button>
+        <button id="resetBtn" class="btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="control">
+      <strong>Petunjuk singkat</strong>
+      <div class="small">Semua osilasi = sin(2πft). EMF dihitung numerik ε = −n·dΦ/dt. Gunakan Download CSV untuk menyimpan data eksperimen. Siap dipublish (petunjuk di bawah).</div>
+    </div>
+
+    <div class="control">
+      <strong>Petunjuk Publikasi</strong>
+      <ol class="small">
+        <li>Replit: buat repl baru → pilih "HTML, CSS, JS" → paste file ini sebagai index.html → klik Run → Settings → Make public.</li>
+        <li>GitHub Pages: buat repo baru → upload index.html → Settings → Pages → pilih branch main / root → Save → akses di https://&lt;username&gt;.github.io/&lt;repo&gt;.</li>
+        <li>Netlify: drag & drop folder (hanya index.html) ke Netlify Drop — akan memberi URL publik segera.</li>
+      </ol>
+      <div class="small">Jika mau saya berikan tutorial langkah demi langkah dengan screenshot, bilang ya — saya langsung buatkan.</div>
+    </div>
+
+    <div class="footer-note">Kode murni client-side — cocok untuk semua perangkat.</div>
+  </div>
+
+  <div class="right">
+    <div class="visual-card" id="visualCard">
+      <div class="visual" id="visual">
+        <div class="mag-ind" id="magInd">
+          <div id="magSymbol" class="dot dot-in">•</div>
+          <div style="font-size:13px">Arah B</div>
+        </div>
+
+        <div class="coil-layer" id="coilLayer">
+          <svg class="coil-svg" id="coilSVG" viewBox="-250 -180 500 360" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+
+      </div>
+
+      <div class="info-panel">
+        <div class="stat"><strong>Flux Φ</strong><div id="fluxVal">0.000</div><div class="small" id="fluxUnit">mT·cm²</div></div>
+        <div class="stat"><strong>EMF (ε)</strong><div id="emfVal">0.000</div><div class="small" id="emfUnit">mV</div></div>
+        <div class="stat"><strong>Parameter</strong>
+          <div class="small">n: <span id="nInfo">10</span> • A: <span id="aInfo">50</span> • θ: <span id="thetaInfo">0°</span> • B: <span id="bInfo">10</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="graphs">
+      <canvas id="fluxChart" height="120"></canvas>
+      <canvas id="emfChart" height="120"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Enhanced simulation with:
+   - Units toggle (scaled or SI)
+   - Shape selection (circle / square)
+   - CSV export and PNG snapshot
+   - show normal vector option
+*/
+
+// Initial state
+const state = {
+  n: 10, A: 50, theta: 0, B: 10, t: 0, dt: 0.016,
+  running: true, autoRotate: false, unitMode: 'scaled', shape: 'circle', showNormal: true
+};
+
+// DOM
+const $ = id => document.getElementById(id);
+const nRange = $('nRange'), aRange = $('aRange'), thetaRange = $('thetaRange'), bRange = $('bRange');
+const nVal = $('nVal'), aVal = $('aVal'), thetaVal = $('thetaVal'), bVal = $('bVal');
+const nInfo = $('nInfo'), aInfo = $('aInfo'), thetaInfo = $('thetaInfo'), bInfo = $('bInfo');
+const fluxVal = $('fluxVal'), emfVal = $('emfVal'), fluxUnit = $('fluxUnit'), emfUnit = $('emfUnit');
+const coilSVG = $('coilSVG'), magSymbol = $('magSymbol');
+const unitModeSel = $('unitMode'), shapeSel = $('shapeSel'), showNormalChk = $('showNormal');
+const downloadCSV = $('downloadCSV'), snapshotBtn = $('snapshotBtn');
+const pauseBtn = $('pauseBtn'), resetBtn = $('resetBtn'), autoRotateBtn = $('autoRotateBtn');
+
+// array to store time series for export
+const dataLog = []; // {t, n, A, theta, B, flux, emf}
+
+// oscillators mapping
+const controls = [
+  {prefix:'n', prop:'n'}, {prefix:'a', prop:'A'}, {prefix:'theta', prop:'theta'}, {prefix:'b', prop:'B'}
+];
+
+// UI events
+nRange.addEventListener('input', ()=>{ state.n = +nRange.value; updateDisplays(); });
+aRange.addEventListener('input', ()=>{ state.A = +aRange.value; updateDisplays(); });
+thetaRange.addEventListener('input', ()=>{ state.theta = +thetaRange.value; updateDisplays(); });
+bRange.addEventListener('input', ()=>{ state.B = +bRange.value; updateDisplays(); });
+
+unitModeSel.addEventListener('change', ()=>{ state.unitMode = unitModeSel.value; updateUnitLabels(); });
+shapeSel.addEventListener('change', ()=>{ state.shape = shapeSel.value; });
+showNormalChk.addEventListener('change', ()=>{ state.showNormal = showNormalChk.checked; });
+
+pauseBtn.addEventListener('click', ()=>{ state.running = !state.running; pauseBtn.textContent = state.running ? 'Pause' : 'Resume'; });
+resetBtn.addEventListener('click', ()=> {
+  state.n = 10; state.A = 50; state.theta = 0; state.B = 10; state.t = 0; dataLog.length = 0;
+  nRange.value = 10; aRange.value = 50; thetaRange.value = 0; bRange.value = 10;
+  controls.forEach(c=>{ document.getElementById(c.prefix+'Osc').checked = false; document.getElementById(c.prefix+'Amp').value = 0; });
+  updateDisplays(); updateUnitLabels();
+});
+autoRotateBtn.addEventListener('click', ()=>{ state.autoRotate = !state.autoRotate; autoRotateBtn.textContent = 'Auto Rotate: ' + (state.autoRotate ? 'On' : 'Off'); });
+
+// Download CSV
+downloadCSV.addEventListener('click', ()=> {
+  if(dataLog.length === 0) return alert('Belum ada data. Jalankan simulasi sebentar lalu tekan lagi.');
+  const headers = ['t(s)','n','A('+ (state.unitMode==='SI' ? 'm^2' : 'cm^2') +')','theta(deg)','B('+ (state.unitMode==='SI' ? 'T' : 'mT') +')','flux('+ (state.unitMode==='SI' ? 'Wb' : 'mT·cm^2') +')','emf('+ (state.unitMode==='SI' ? 'V' : 'mV') +')'];
+  const rows = dataLog.map(d => [d.t.toFixed(4), d.n, d.A, d.theta.toFixed(3), d.B, d.flux.toExponential ? d.flux : d.flux, d.emf]);
+  // string build
+  let csv = headers.join(',') + '\n';
+  dataLog.forEach(d=>{
+    csv += `${d.t.toFixed(4)},${d.n},${d.A},${d.theta.toFixed(4)},${d.B},${d.flux},${d.emf}\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'faraday_data.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Snapshot: combine SVG + canvases into one PNG
+snapshotBtn.addEventListener('click', async ()=> {
+  // We'll serialize SVG to image, then draw onto canvas with two charts
+  try {
+    const svgEl = coilSVG;
+    const svgData = new XMLSerializer().serializeToString(svgEl);
+    const svgBlob = new Blob([svgData], {type: 'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = async ()=>{
+      // create canvas
+      const cw = Math.max(800, img.width + 400);
+      const ch = img.height + 260;
+      const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+      const ctx = canvas.getContext('2d');
+      // bg
+      ctx.fillStyle = '#071021'; ctx.fillRect(0,0,cw,ch);
+      // draw svg image left
+      const scale = Math.min(400 / img.width, (img.height) / img.height);
+      ctx.drawImage(img, 10, 10, 480, 320);
+      // draw flux and emf canvases (they are canvas elements)
+      const fluxCanvas = $('fluxChart'), emfCanvas = $('emfChart');
+      ctx.drawImage(fluxCanvas, 10, img.height + 20, 480, 120);
+      ctx.drawImage(emfCanvas, 10 + 490, img.height + 20, 480, 120);
+      // add metadata text
+      ctx.fillStyle = '#e6f0f2'; ctx.font = '14px sans-serif';
+      ctx.fillText('Simulasi Hukum Faraday — snapshot', 10, ch - 10);
+      // download
+      const png = canvas.toDataURL('image/png');
+      const a = document.createElement('a'); a.href = png; a.download = 'faraday_snapshot.png'; a.click();
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  } catch(e){
+    alert('Gagal membuat snapshot: ' + e);
+  }
+});
+
+// tiny utils
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+function updateDisplays(){
+  nVal.textContent = Math.round(state.n);
+  aVal.textContent = (state.unitMode === 'SI') ? (state.A).toFixed(6) : state.A.toFixed(1);
+  thetaVal.textContent = Math.round(state.theta);
+  bVal.textContent = state.B.toFixed(3);
+  nInfo.textContent = Math.round(state.n);
+  aInfo.textContent = (state.unitMode === 'SI') ? (state.A).toFixed(6) : state.A.toFixed(1);
+  thetaInfo.textContent = Math.round(state.theta) + '°';
+  bInfo.textContent = state.B.toFixed(3);
+}
+function updateUnitLabels(){
+  if(state.unitMode === 'SI'){ fluxUnit.textContent = 'Wb'; emfUnit.textContent = 'V'; }
+  else { fluxUnit.textContent = 'mT·cm²'; emfUnit.textContent = 'mV'; }
+  // Also update A label shown (we keep slider in cm^2 but when SI mode we convert display)
+  // We'll not change slider units; instead we convert in compute function.
+  updateDisplays();
+}
+
+// --- draw coil / loop ---
+function drawCoil(nTurns, area_cm2, theta_deg, shape, showNormal){
+  // clear
+  while(coilSVG.firstChild) coilSVG.removeChild(coilSVG.firstChild);
+  // defs
+  const ns = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(ns,'defs');
+  const marker = document.createElementNS(ns,'marker');
+  marker.setAttribute('id','arrowhead'); marker.setAttribute('markerWidth','8'); marker.setAttribute('markerHeight','8'); marker.setAttribute('refX','0'); marker.setAttribute('refY','3'); marker.setAttribute('orient','auto');
+  const path = document.createElementNS(ns,'path'); path.setAttribute('d','M0,0 L0,6 L6,3 z'); path.setAttribute('fill','#ffd166');
+  marker.appendChild(path); defs.appendChild(marker); coilSVG.appendChild(defs);
+
+  const area = Math.max(0.1, area_cm2);
+  const baseR = Math.sqrt(area / Math.PI) * 4;
+  const r = Math.max(18, baseR);
+  const thetaRad = theta_deg * Math.PI / 180;
+  const scaleY = Math.abs(Math.cos(thetaRad)) * 0.9 + 0.08;
+
+  // group
+  const g = document.createElementNS(ns,'g');
+  g.setAttribute('transform', `translate(0,0) rotate(${theta_deg})`);
+
+  // background base shape
+  if(shape === 'circle'){
+    const bg = document.createElementNS(ns,'ellipse');
+    bg.setAttribute('cx',0); bg.setAttribute('cy',0); bg.setAttribute('rx', r*1.15); bg.setAttribute('ry', r*scaleY*1.15);
+    bg.setAttribute('fill','rgba(255,255,255,0.01)');
+    g.appendChild(bg);
+  } else { // square-like
+    const rect = document.createElementNS(ns,'rect');
+    const side = r*1.6;
+    rect.setAttribute('x', -side/2); rect.setAttribute('y', -side/2 * scaleY); rect.setAttribute('width', side); rect.setAttribute('height', side * scaleY);
+    rect.setAttribute('rx', Math.max(6, side*0.06));
+    rect.setAttribute('fill','rgba(255,255,255,0.01)');
+    g.appendChild(rect);
+  }
+
+  // turns drawn
+  const spacing = Math.max(3, (r*0.8)/Math.max(1, nTurns));
+  const stroke = '#7ee7d2';
+  for(let i=0;i<nTurns;i++){
+    const rr = r - i*spacing;
+    if(rr < 6) break;
+    if(shape === 'circle'){
+      const e = document.createElementNS(ns,'ellipse');
+      e.setAttribute('cx',0); e.setAttribute('cy',0); e.setAttribute('rx',rr); e.setAttribute('ry',rr * scaleY);
+      e.setAttribute('fill','none'); e.setAttribute('stroke', stroke); e.setAttribute('stroke-width', Math.max(1,1.6 - i*0.01));
+      g.appendChild(e);
+    } else {
+      const side = rr*1.6;
+      const rect = document.createElementNS(ns,'rect');
+      rect.setAttribute('x', -side/2); rect.setAttribute('y', -side/2 * scaleY);
+      rect.setAttribute('width', side); rect.setAttribute('height', side * scaleY);
+      rect.setAttribute('rx', Math.max(3, side*0.05));
+      rect.setAttribute('fill','none'); rect.setAttribute('stroke', stroke); rect.setAttribute('stroke-width', Math.max(1,1.6 - i*0.01));
+      g.appendChild(rect);
+    }
+  }
+
+  // normal vector arrow if showNormal
+  if(showNormal){
+    const arrow = document.createElementNS(ns,'line');
+    arrow.setAttribute('x1',0); arrow.setAttribute('y1', -r*1.4 * scaleY); arrow.setAttribute('x2',0); arrow.setAttribute('y2', -r*0.6 * scaleY);
+    arrow.setAttribute('stroke','#ffd166'); arrow.setAttribute('stroke-width','2'); arrow.setAttribute('marker-end','url(#arrowhead)');
+    g.appendChild(arrow);
+  }
+
+  // centermark
+  const cent = document.createElementNS(ns,'circle'); cent.setAttribute('cx',0); cent.setAttribute('cy',0); cent.setAttribute('r',1.3); cent.setAttribute('fill','#fff');
+  coilSVG.appendChild(g); coilSVG.appendChild(cent);
+}
+
+// --- Simple rolling charts (same style as before) ---
+function LineChart(canvas, color='#7ee7d2', label='') {
+  const ctx = canvas.getContext('2d');
+  function drawFrom(data){
+    const w = canvas.width = canvas.clientWidth;
+    const h = canvas.height = canvas.clientHeight;
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1; ctx.beginPath();
+    for(let i=0;i<4;i++){ const y = h*(i+1)/5; ctx.moveTo(0,y); ctx.lineTo(w,y); } ctx.stroke();
+    if(data.length<2) return;
+    let min = Math.min(...data), max = Math.max(...data);
+    if(min===max){ min -= 1; max += 1; }
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+    data.forEach((v,i)=>{ const x = (i/(data.length-1))*(w-10)+5; const y = h - ((v - min)/(max-min))*(h-10)-5; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.font='12px sans-serif'; ctx.fillText(label,8,14);
+    ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.fillText(max.toFixed(3), w-60, 14); ctx.fillText(min.toFixed(3), w-60, h-6);
+  }
+  return { drawFrom };
+}
+const fluxCanvas = $('fluxChart'), emfCanvas = $('emfChart');
+const fluxChart = LineChart(fluxCanvas, '#7ee7d2', 'Flux'), emfChart = LineChart(emfCanvas, '#ffd166', 'EMF');
+
+let lastFlux = null, lastTime = performance.now();
+const maxData = 800;
+const fluxData = []; const emfData = [];
+
+// compute values for current time (reads sliders + oscillators)
+function computeInstantValues(t){
+  const vals = {};
+  controls.forEach(c=>{
+    const prefix = c.prefix;
+    const base = +document.getElementById(prefix + 'Range').value;
+    const oscOn = document.getElementById(prefix + 'Osc').checked;
+    const amp = parseFloat(document.getElementById(prefix + 'Amp').value) || 0;
+    const freq = parseFloat(document.getElementById(prefix + 'Freq').value) || 0;
+    let value = base;
+    if(oscOn && amp !== 0 && freq !== 0) value = base + amp * Math.sin(2*Math.PI*freq*t);
+    if(prefix === 'theta') value = ((value % 360) + 360) % 360;
+    vals[c.prop] = value;
+  });
+  if(state.autoRotate) vals.theta = (vals.theta + 60 * state.dt) % 360;
+  state.n = vals.n; state.A = vals.A; state.theta = vals.theta; state.B = vals.B;
+  return vals;
+}
+
+// conversion helpers and compute flux & emf
+// Input sliders: A in cm^2, B in mT
+function computeFluxEmf(vals, prevFlux, dt){
+  // interpret input units:
+  // if unitMode === 'SI': convert A(cm^2) -> m^2, B(mT) -> T
+  let A_SI = vals.A / 10000; // cm^2 -> m^2
+  let B_SI = vals.B / 1000; // mT -> T
+  // fluxSI = B_SI * A_SI * cos(theta)
+  const thetaRad = vals.theta * Math.PI / 180;
+  const fluxSI = B_SI * A_SI * Math.cos(thetaRad); // Wb
+  // scaledFlux (for backward compatibility): mT·cm^2
+  const fluxScaled = vals.B * vals.A * Math.cos(thetaRad); // mT·cm^2
+
+  let flux, emf;
+  if(state.unitMode === 'SI'){
+    flux = fluxSI; // Wb
+    if(prevFlux !== null && dt > 0) emf = - vals.n * ((flux - prevFlux) / dt);
+    else emf = 0;
+  } else {
+    flux = fluxScaled; // mT·cm^2
+    if(prevFlux !== null && dt > 0) emf = - vals.n * ((flux - prevFlux) / dt);
+    else emf = 0;
+  }
+  // Note: when in scaled mode, emf units are 'mV-ish' for display only.
+  return { flux, emf, fluxSI, fluxScaled };
+}
+
+function updateMagSymbol(B){
+  if(B >= 0) { magSymbol.textContent = '•'; magSymbol.style.color = '#ffd166'; magSymbol.className = 'dot dot-in'; }
+  else { magSymbol.textContent = '×'; magSymbol.style.color = '#ff8b94'; magSymbol.className = 'dot cross'; }
+}
+
+// main loop
+function frameLoop(now){
+  if(!state.running){ requestAnimationFrame(frameLoop); lastTime = now; return; }
+  const elapsed = (now - lastTime)/1000; const dt = Math.min(0.05, elapsed); state.dt = dt; state.t += dt;
+  const vals = computeInstantValues(state.t);
+  const comp = computeFluxEmf(vals, lastFlux, dt);
+  lastFlux = comp.flux;
+  // update display
+  updateDisplays();
+  fluxVal.textContent = (state.unitMode==='SI' ? comp.flux.toExponential(3) : comp.flux.toFixed(4));
+  emfVal.textContent = (Math.abs(comp.emf) < 1e-6 ? comp.emf.toFixed(6) : comp.emf.toFixed(4));
+
+  updateMagSymbol(vals.B);
+  drawCoil(Math.max(1, Math.round(vals.n)), Math.max(0.1, vals.A), vals.theta, state.shape, state.showNormal);
+
+  // push to charts
+  if(fluxData.length > maxData) fluxData.shift(); fluxData.push(comp.flux);
+  if(emfData.length > maxData) emfData.shift(); emfData.push(comp.emf);
+  fluxChart.drawFrom(fluxData); emfChart.drawFrom(emfData);
+
+  // add to data log at limited rate (e.g., every frame)
+  dataLog.push({
+    t: state.t.toFixed(4),
+    n: Math.round(vals.n),
+    A: (state.unitMode==='SI' ? (vals.A/10000).toFixed(8) : vals.A.toFixed(4)),
+    theta: vals.theta.toFixed(4),
+    B: (state.unitMode==='SI' ? (vals.B/1000).toFixed(6) : vals.B.toFixed(4)),
+    flux: (state.unitMode==='SI' ? comp.flux.toExponential(6) : comp.flux.toFixed(6)),
+    emf: (Math.abs(comp.emf) < 1e-9 ? comp.emf.toFixed(9) : comp.emf.toFixed(6))
+  });
+  // cap dataLog to avoid memory bloat
+  if(dataLog.length > 5000) dataLog.splice(0, dataLog.length - 5000);
+
+  lastTime = now; requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+
+// initial draw
+updateUnitLabels();
+drawCoil(state.n, state.A, state.theta, state.shape, state.showNormal);
+updateMagSymbol(state.B);
+
+// resize charts redraw
+window.addEventListener('resize', ()=>{ fluxChart.drawFrom(fluxData); emfChart.drawFrom(emfData); });
+
+// double-click toggles auto-rotate
+$('visual').addEventListener('dblclick', ()=>{ state.autoRotate = !state.autoRotate; autoRotateBtn.textContent = 'Auto Rotate: ' + (state.autoRotate ? 'On' : 'Off'); });
+
+</script>
+</body>
+</html>
